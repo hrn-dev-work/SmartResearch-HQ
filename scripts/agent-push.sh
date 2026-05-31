@@ -8,6 +8,7 @@
 #
 # Presets:
 #   portfolio-docs-deploy — README + deployment-guide + .gitignore (demo URL publish)
+#   production-local-setup — production local docs + start script
 #
 # Logs via agent-run if invoked as: bash scripts/agent-run.sh -- bash scripts/agent-push.sh ...
 
@@ -61,7 +62,6 @@ elif [[ "$CURRENT" != "$BRANCH" ]]; then
 fi
 
 bash "$ROOT/scripts/git-add-safe.sh"
-# Preset commit messages must stay tracked (may match a broad local exclude).
 if [[ -d "$ROOT/scripts/commit-msgs" ]]; then
   git add -f scripts/commit-msgs/*.txt 2>/dev/null || true
 fi
