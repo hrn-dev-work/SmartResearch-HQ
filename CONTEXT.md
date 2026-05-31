@@ -2,7 +2,9 @@
 
 Cross-border e-commerce research: scrape Shopee seller SOLD listings, match Amazon ASIN candidates, human review, optional Sheets export. One codebase; `APP_MODE=portfolio` (demo) vs `APP_MODE=production` (workers + Postgres + Redis).
 
-Detailed specs live under `docs/`. This file is the **domain glossary** and **implementation traps** for agents — not a spec, not a scratch pad.
+Detailed specs live under `docs/`. This file is the **domain glossary**, **security guardrails**, **engineering principles**, and **implementation traps** for agents — not a spec, not a scratch pad.
+
+Agent index: [docs/agents/README.md](docs/agents/README.md).
 
 ---
 
@@ -80,6 +82,45 @@ Failure branches: `SCRAPE_FAILED`, `AI_FAILED` (retry/DLQ in production).
 
 ---
 
+## Security Guardrails
+
+Read [docs/agents/security.md](docs/agents/security.md) before adding API surface, env vars, user input, or auth.
+
+- Never commit secrets (`.env`, API keys, tokens, service accounts). Use `.env.example` with key names only.
+- Server-only secrets stay on the backend. **`NEXT_PUBLIC_*` is public** — never expose PA-API, Gemini, DB, or Sheets credentials there.
+- Validate and reject bad input at boundaries (HTTP handlers, CLI). Do not pass untrusted strings to SQL, shell, or file paths.
+- Do not log secrets, full auth headers, or PII-heavy payloads.
+- Security linter / CodeQL / secret-audit warnings are **merge blockers** unless explicitly waived with an ADR.
+
+Rollout tasks (GitHub settings, Dependabot, rate limits): [docs/agents/security-rollout-tasks.md](docs/agents/security-rollout-tasks.md).
+
+---
+
+## 5. 公的セキュリティ規格への準拠 / Public security standards
+
+Code generation and design must prioritize:
+
+- **OWASP Top 10 (latest)** — eliminate injection, broken auth, misconfiguration, SSRF, and related classes at implementation time.
+- **IPA「安全なウェブサイトの作り方」** — implement XSS, SQL injection, CSRF, and session handling mitigations at the code level, not as afterthoughts.
+- **Static analysis & type safety** — code that triggers security linters, Snyk, or GitHub Advanced Security alerts, or that relies on TypeScript `any` / unsafe casts without documented exception, is treated as non-compliant. Fix or record an ADR with explicit waiver.
+
+See ADR [0006](docs/adr/0006-security-guardrails-public-standards.md).
+
+---
+
+## Engineering Principles (agents & contributors)
+
+Portfolio reviewers and production operators should see **simple, testable, well-reasoned** backend code. Full guidance: [docs/agents/engineering-principles.md](docs/agents/engineering-principles.md). ADR: [0007](docs/adr/0007-engineering-principles-for-agents.md).
+
+| Principle | One-line rule |
+|-----------|----------------|
+| **YAGNI + AHA** | Ship the simplest code that meets today's requirement; abstract only after the **Rule of Three** (same logic duplicated ≥3 times). |
+| **Fail-fast** | Guard clauses at boundaries; throw early on invalid state — never silently continue. |
+| **Testability** | Business logic separate from DB/API/Playwright; prefer pure functions and inject dependencies for pytest. |
+| **Why, not What** | ADRs and non-obvious comments document **decision rationale** and rejected alternatives — not a restatement of the code. |
+
+---
+
 ## Common Ambiguities
 
 - `AI_INFERENCE` sounds like LLM work — it is **matching**, any provider.
@@ -91,7 +132,7 @@ Failure branches: `SCRAPE_FAILED`, `AI_FAILED` (retry/DLQ in production).
 
 ## Architecture decisions
 
-See `docs/adr/README.md`. Accepted ADRs: 0001–0005 map to `docs/design.md` §11 (D1, D2, D4, D5, D7). Do not re-litigate without explicit user request.
+See `docs/adr/README.md`. Accepted ADRs: 0001–0007 map to design and agent policy. Do not re-litigate without explicit user request.
 
 ---
 

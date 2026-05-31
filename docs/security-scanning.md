@@ -1,71 +1,125 @@
-# Security Scanning
+# Security scanning (secrets & vulnerabilities)
 
-This document defines security scanning guardrails for SmartResearch-HQ.
+Canonical CI and workflow guardrails for SmartResearch-HQ. Aligns with OWASP Secrets Management, CWE-798, and GitHub Code Scanning.
 
-## Scope
+**Coding standards (OWASP Top 10 / IPA):** [docs/agents/security.md](agents/security.md) · ADR [0006](adr/0006-security-guardrails-public-standards.md)
 
-- CI secret scanning in .github/workflows/ci.yml
-- CodeQL scanning in .github/workflows/codeql.yml
-- Workflow drift validator in scripts/validate-security-workflows.sh
+## Defense in depth
 
-## CodeQL monorepo guardrails
+| When | Mechanism | File |
+|------|-----------|------|
+| Pre-commit | Secret file rejection + gitleaks protect | `.githooks/pre-commit` → `scripts/pre-commit-secret-check.sh` |
+| Pre-push (local) | Baseline + lint/test/build | `scripts/ci-check.sh` |
+| Push / PR (CI) | gitleaks + trivy secret | `.github/workflows/ci.yml` → `secret-audit` job |
+| Push / PR (CI) | CodeQL | `.github/workflows/codeql.yml` |
+| Weekly | Dependabot | `.github/dependabot.yml` |
+| GitHub platform | Secret Scanning + Push Protection | `scripts/enable-github-secret-scanning.sh` |
 
-SmartResearch-HQ is a monorepo with backend and frontend. CodeQL guardrails:
+## Manual verification
 
-- Do not use autobuild.
-- Do not set source-root.
-- Keep build-mode: none in language matrix entries.
-- Keep explicit frontend build step with npm ci and npm run build.
-
-## CI secret scanning guardrails
-
-In ci.yml secret-audit job:
-
-- Pin gitleaks action to a full 40-char SHA.
-- Pin trivy action to a full 40-char SHA.
-- Keep checks required by failing on findings.
-
-## Validate guardrails
-
-Run this command to validate workflow guardrails:
-
+```bash
+bash scripts/secret-audit.sh
+bash scripts/ci-check.sh
 bash scripts/validate-security-workflows.sh
+bash scripts/enable-github-secret-scanning.sh
+```
 
-This command is also called from scripts/ci-check.sh.
+## Before merging a PR
+
+`gh pr checks <number>` must show **pass** for:
+
+- `secret-audit`
+- `backend` / `frontend`
+- `Analyze (python)` / `Analyze (javascript-typescript)` (when CodeQL runs)
+
+## CodeQL (monorepo) — recurrence prevention
+
+**Forbidden** (root cause of PR #16 CI failure):
+
+- Combining `source-root` with repo-root paths in `codeql-config.yml`
+- `github/codeql-action/autobuild` (not needed for Python / JS here)
+
+**Correct pattern:**
+
+- `build-mode: none`
+- Python: `pip install -r requirements.txt`
+- JS/TS: `npm ci && npm run build` (under `frontend/`)
+- After changes: `bash scripts/validate-security-workflows.sh`
+
+## Values allowed in local dev
+
+- `.env.example` (key names only)
+- `docker-compose.yml` / `config.py` placeholder `smartresearch`
+- Test fixtures such as `test-key`
+
+Registered in `.gitleaks.toml` / `.trivyignore`.
+
+## If a secret leaks
+
+1. Rotate the key immediately
+2. Remove from history (BFG / `git filter-repo`)
+3. Re-run `bash scripts/secret-audit.sh`
 
 ---
 
-# Security Scanning（日本語）
+# セキュリティスキャン（秘密情報・脆弱性）
 
-このドキュメントは SmartResearch-HQ のセキュリティスキャン運用ガードレールを定義します。
+SmartResearch-HQ の CI・ワークフロー運用の正本。OWASP Secrets Management / CWE-798 / GitHub Code Scanning に沿います。
 
-## 対象範囲
+**コーディング規約（OWASP Top 10 / IPA）:** [docs/agents/security.md](agents/security.md) · ADR [0006](adr/0006-security-guardrails-public-standards.md)
 
-- .github/workflows/ci.yml の secret scanning
-- .github/workflows/codeql.yml の CodeQL scanning
-- scripts/validate-security-workflows.sh によるワークフロードリフト検証
+## 多層防御
 
-## CodeQL モノレポ運用ルール
+| タイミング | 仕組み | ファイル |
+|------------|--------|----------|
+| commit 前 | secret ファイル拒否 + gitleaks protect | `.githooks/pre-commit` → `scripts/pre-commit-secret-check.sh` |
+| push 前（ローカル） | baseline + lint/test/build | `scripts/ci-check.sh` |
+| push / PR（CI） | gitleaks + trivy secret | `.github/workflows/ci.yml` → `secret-audit` job |
+| push / PR（CI） | CodeQL | `.github/workflows/codeql.yml` |
+| 週次 | Dependabot | `.github/dependabot.yml` |
+| GitHub プラットフォーム | Secret Scanning + Push Protection | `scripts/enable-github-secret-scanning.sh` |
 
-SmartResearch-HQ は backend と frontend を含むモノレポです。CodeQL は次を必須とします。
+## 手動確認
 
-- autobuild を使用しないこと
-- source-root を指定しないこと
-- language matrix の各要素で build-mode: none を維持すること
-- JavaScript/TypeScript 側で npm ci と npm run build を明示実行すること
-
-## CI secret scanning ルール
-
-ci.yml の secret-audit ジョブでは次を必須とします。
-
-- gitleaks action を 40 文字 SHA で pin すること
-- trivy action を 40 文字 SHA で pin すること
-- 検知時に失敗する必須チェックとして維持すること
-
-## ガードレールの検証
-
-次のコマンドでワークフロー設定逸脱を検証します。
-
+```bash
+bash scripts/secret-audit.sh
+bash scripts/ci-check.sh
 bash scripts/validate-security-workflows.sh
+bash scripts/enable-github-secret-scanning.sh
+```
 
-このコマンドは scripts/ci-check.sh からも実行されます。
+## PR マージ前チェック
+
+`gh pr checks <番号>` で以下が **pass**:
+
+- `secret-audit`
+- `backend` / `frontend`
+- `Analyze (python)` / `Analyze (javascript-typescript)`（CodeQL 実行時）
+
+## CodeQL（monorepo）— 再発防止
+
+**禁止**（PR #16 で CI 失敗した原因）:
+
+- `source-root` と `codeql-config.yml` の repo-root paths を併用
+- `github/codeql-action/autobuild`（Python / JS では不要）
+
+**正しいパターン**:
+
+- `build-mode: none`
+- Python: `pip install -r requirements.txt`
+- JS/TS: `npm ci && npm run build`（`frontend/`）
+- 変更後: `bash scripts/validate-security-workflows.sh`
+
+## ローカル dev で許容される値
+
+- `.env.example`（キー名のみ）
+- `docker-compose.yml` / `config.py` の `smartresearch`
+- テストの `test-key`
+
+`.gitleaks.toml` / `.trivyignore` に登録済み。
+
+## 漏洩時
+
+1. キーを即ローテーション
+2. 履歴から削除（BFG / `git filter-repo`）
+3. `bash scripts/secret-audit.sh` で再確認

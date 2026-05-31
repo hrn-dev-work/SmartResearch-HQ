@@ -94,13 +94,16 @@ One-command redeploy: `bash scripts/portfolio-vercel-deploy.sh redeploy`
 
 | Doc | Contents |
 |-----|----------|
-| [CONTEXT.md](CONTEXT.md) | Domain glossary & agent traps |
+| [CONTEXT.md](CONTEXT.md) | Domain glossary, security & engineering guardrails |
+| [Agent index](docs/agents/README.md) | Security, YAGNI/fail-fast/testability, ADR index |
 | [Project plan](docs/プロジェクト計画書.md) | Goals & scope |
 | [Architecture](docs/architecture.md) | Two-mode design, data flow |
 | [Design](docs/design.md) | UI principles |
 | [API specification](docs/api-specification.md) | REST contract |
 | [Deployment guide](docs/deployment-guide.md) | Vercel / Render env vars |
-| [Git hooks guide](docs/git-hooks.md) | Local pre-commit install, troubleshooting |
+| [Security scanning](docs/security-scanning.md) | CI secret/CodeQL guardrails |
+| [Doc conventions](docs/doc-conventions.md) | English → `---` → Japanese for public md |
+| [Git hooks](docs/git-hooks.md) | Local pre-commit / post-push install |
 
 ---
 
@@ -250,13 +253,16 @@ bash scripts/start-production-local.sh
 
 | ドキュメント | 内容 |
 |--------------|------|
-| [CONTEXT.md](CONTEXT.md) | ドメイン用語・エージェント向け注意 |
+| [CONTEXT.md](CONTEXT.md) | ドメイン用語・セキュリティ・工学原則 |
+| [エージェント索引](docs/agents/README.md) | セキュリティ、YAGNI/フェイルファスト/テスト、ADR |
 | [プロジェクト計画書](docs/プロジェクト計画書.md) | 目的・スコープ |
 | [アーキテクチャ](docs/architecture.md) | 二刀流設計・データフロー |
 | [設計書](docs/design.md) | UI 原則 |
 | [API 仕様](docs/api-specification.md) | REST 契約 |
 | [デプロイ手順](docs/deployment-guide.md) | Vercel / Render の環境変数 |
-| [Git フック](docs/git-hooks.md) | ローカル pre-commit インストール・トラブル |
+| [セキュリティスキャン](docs/security-scanning.md) | CI secret / CodeQL ガードレール |
+| [ドキュメント規約](docs/doc-conventions.md) | 公開 md の英語 → `---` → 日本語 |
+| [Git フック](docs/git-hooks.md) | ローカル pre-commit / post-push の導入 |
 
 ---
 
@@ -273,15 +279,9 @@ bash scripts/start-production-local.sh
 
 ```bash
 bash scripts/ci-check.sh   # Ruff + pytest + ESLint + build（CI と同等）
-
-任意 — 追跡フック（コミット時のシークレット検査・ドキュメント検証）:
-
-```bash
-bash scripts/install-git-hooks.sh
 ```
 
-詳細: [docs/git-hooks.md](docs/git-hooks.md)。
-```
+任意 — Git フック（pre-commit チェック + post-push PR 同期）: `bash scripts/install-git-hooks.sh` — [docs/git-hooks.md](docs/git-hooks.md) を参照。
 
 Production 検証（任意）: `.env.example` → `.env` をコピーし、`APP_MODE=production` で `docker compose up -d postgres redis`。
 
