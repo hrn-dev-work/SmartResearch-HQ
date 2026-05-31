@@ -2,6 +2,8 @@
 
 **[Demo App](https://smart-research-hq.vercel.app)** — live portfolio (Vercel + Render, `APP_MODE=portfolio`)
 
+Public markdown conventions: [docs/doc-conventions.md](docs/doc-conventions.md).
+
 Cross-border e-commerce research automation: scrape Shopee SOLD listings, match Amazon ASIN candidates, human review, export to spreadsheet. Built as a production-grade pipeline with a **public-safe demo edition** for hiring and client proposals.
 
 ---
@@ -92,11 +94,16 @@ One-command redeploy: `bash scripts/portfolio-vercel-deploy.sh redeploy`
 
 | Doc | Contents |
 |-----|----------|
+| [CONTEXT.md](CONTEXT.md) | Domain glossary, security & engineering guardrails |
+| [Agent index](docs/agents/README.md) | Security, YAGNI/fail-fast/testability, ADR index |
 | [Project plan](docs/プロジェクト計画書.md) | Goals & scope |
 | [Architecture](docs/architecture.md) | Two-mode design, data flow |
 | [Design](docs/design.md) | UI principles |
 | [API specification](docs/api-specification.md) | REST contract |
 | [Deployment guide](docs/deployment-guide.md) | Vercel / Render env vars |
+| [Security scanning](docs/security-scanning.md) | CI secret/CodeQL guardrails |
+| [Doc conventions](docs/doc-conventions.md) | English → `---` → Japanese for public md |
+| [Git hooks](docs/git-hooks.md) | Local pre-commit / post-push install |
 
 ---
 
@@ -113,6 +120,14 @@ One-command redeploy: `bash scripts/portfolio-vercel-deploy.sh redeploy`
 
 ```bash
 bash scripts/ci-check.sh   # Ruff + pytest + ESLint + build (mirrors CI)
+
+Optional — install tracked git hooks (secret scan + doc validation on commit):
+
+```bash
+bash scripts/install-git-hooks.sh
+```
+
+See [docs/git-hooks.md](docs/git-hooks.md).
 ```
 
 Production verification (optional): copy `.env.example` → `.env`, then `docker compose up -d postgres redis` with `APP_MODE=production`.
@@ -238,11 +253,16 @@ bash scripts/start-production-local.sh
 
 | ドキュメント | 内容 |
 |--------------|------|
+| [CONTEXT.md](CONTEXT.md) | ドメイン用語・セキュリティ・工学原則 |
+| [エージェント索引](docs/agents/README.md) | セキュリティ、YAGNI/フェイルファスト/テスト、ADR |
 | [プロジェクト計画書](docs/プロジェクト計画書.md) | 目的・スコープ |
 | [アーキテクチャ](docs/architecture.md) | 二刀流設計・データフロー |
 | [設計書](docs/design.md) | UI 原則 |
 | [API 仕様](docs/api-specification.md) | REST 契約 |
 | [デプロイ手順](docs/deployment-guide.md) | Vercel / Render の環境変数 |
+| [セキュリティスキャン](docs/security-scanning.md) | CI secret / CodeQL ガードレール |
+| [ドキュメント規約](docs/doc-conventions.md) | 公開 md の英語 → `---` → 日本語 |
+| [Git フック](docs/git-hooks.md) | ローカル pre-commit / post-push の導入 |
 
 ---
 
@@ -260,6 +280,8 @@ bash scripts/start-production-local.sh
 ```bash
 bash scripts/ci-check.sh   # Ruff + pytest + ESLint + build（CI と同等）
 ```
+
+任意 — Git フック（pre-commit チェック + post-push PR 同期）: `bash scripts/install-git-hooks.sh` — [docs/git-hooks.md](docs/git-hooks.md) を参照。
 
 Production 検証（任意）: `.env.example` → `.env` をコピーし、`APP_MODE=production` で `docker compose up -d postgres redis`。
 
