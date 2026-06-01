@@ -15,6 +15,8 @@ required=(
   scripts/sync-pr-body.sh
   scripts/update-pr-body-from-file.sh
   scripts/gh-pr-branch.sh
+  scripts/pr-ci-checkbox.sh
+  scripts/pr-deploy-demo-checkbox.sh
 )
 
 echo "== pr tooling: required scripts =="
@@ -30,9 +32,15 @@ echo "== pr tooling: forbidden gh api body=@ (runtime only) =="
 bad="$(grep -R --include='*.sh' -nE '[[:space:]]-f[[:space:]]+"?body=@' scripts/ 2>/dev/null \
   | grep -vE 'check-pr-tooling\.sh:|validate-pr-body\.sh:' \
   | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
-if [[ -n "" ]]; then
+if [[ -n "$bad" ]]; then
   echo "ERROR: use gh_api_patch_pr_body (python3 JSON), not -f body=@file:" >&2
   echo "$bad" >&2
+  exit 1
+fi
+
+echo "== pr tooling: no ci-check cycle via pr-ci-checkbox =="
+if grep -qE 'ci-check\.sh' "$ROOT/scripts/pr-ci-checkbox.sh" 2>/dev/null; then
+  echo "ERROR: pr-ci-checkbox.sh must not invoke ci-check.sh (infinite loop with check-pr-tooling)" >&2
   exit 1
 fi
 
@@ -40,11 +48,11 @@ echo "== pr tooling: public docs bilingual =="
 bash scripts/validate-public-docs.sh README.md
 
 echo "== pr tooling: PR body manual template =="
-manual_body="$(bash scripts/render-pr-body.sh manual feat/self-check-test)"
+manual_body="$(RENDER_PR_BODY_SKIP_CI_CHECKBOX=1 bash scripts/render-pr-body.sh manual feat/self-check-test)"
 bash scripts/validate-pr-body.sh --stdin <<<"$manual_body"
 
 echo "== pr tooling: PR body auto template =="
-auto_body="$(bash scripts/render-pr-body.sh auto docs/frontend-structure-viz main)"
+auto_body="$(RENDER_PR_BODY_SKIP_CI_CHECKBOX=1 bash scripts/render-pr-body.sh auto docs/frontend-structure-viz main)"
 bash scripts/validate-pr-body.sh --stdin <<<"$auto_body"
 
 echo "PR tooling self-check passed."
